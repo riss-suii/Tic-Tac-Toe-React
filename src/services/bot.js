@@ -1,3 +1,4 @@
+import calculateWinner from '../features/game/calculateWinner.js';
 import { CONFIG } from "../utils/config.js";
 import { Helpers } from "../utils/helpers.js";
 
@@ -38,7 +39,7 @@ export class BowserBot {
   }
 
   minimax(board, tileToPlay, depth) {
-    const winner = Helpers.checkWin(board);
+    const winner = calculateWinner(board);
     if (winner) return winner.tile === this.botTile ? 10 - depth : depth - 10;
 
     const emptyCells = this.getEmptyCells(board);

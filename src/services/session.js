@@ -1,3 +1,4 @@
+import calculateWinner from '../features/game/calculateWinner.js';
 import { CONFIG } from "../utils/config.js";
 import { Dice } from "../utils/dice.js";
 import { Helpers } from "../utils/helpers.js";
@@ -201,7 +202,7 @@ export class GameSession {
     try {
       const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY));
       return Boolean(saved) && saved.key === this.key && saved.tab === this.tab;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -298,7 +299,7 @@ export class GameSession {
       const board = await this.api.board(key);
       if (key !== this.key || this.locked || this.phase === "lobby" || this.phase === "ended") return;
       this.applyBoard(board);
-    } catch (error) {
+    } catch {
       this.netErrors++;
       if (this.netErrors === 3) this.emit("problem", "CONNECTION PROBLEM... RETRYING");
     } finally {
@@ -481,7 +482,7 @@ export class GameSession {
   }
 
   checkResult() {
-    const win = Helpers.checkWin(this.board);
+    const win = calculateWinner(this.board);
     if (win) return this.finishRound(win.tile, win.line);
     if (Helpers.isFull(this.board)) return this.finishRound(null, null);
   }
@@ -538,7 +539,7 @@ export class GameSession {
       this.checkResult();
       this.publish();
       return { ok: true };
-    } catch (error) {
+    } catch {
       this.board[index] = null;
       this.publish();
       return { ok: false, reason: "NETWORK" };
@@ -591,7 +592,7 @@ export class GameSession {
       this.phase = "waiting";
       this.publish();
       return { ok: true };
-    } catch (error) {
+    } catch {
       return { ok: false, reason: "NETWORK" };
     } finally {
       this.locked = false;
@@ -664,7 +665,7 @@ export class GameSession {
         return null;
       }
       return saved;
-    } catch (error) {
+    } catch {
       return null;
     }
   }
@@ -725,7 +726,7 @@ export class GameSession {
 
       this.startPolling();
       return true;
-    } catch (error) {
+    } catch {
       this.clearSession();
       this.clear();
       return false;

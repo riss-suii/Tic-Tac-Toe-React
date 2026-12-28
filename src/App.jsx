@@ -1,53 +1,49 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { session } from './services/game.js'
-import Title from './components/Title.jsx'
-import Lobby from './components/Lobby.jsx'
-import Game from './components/Game.jsx'
-import History from './components/History.jsx'
+import Lobby from './features/lobby/Lobby.jsx'
+import Game from './features/game/Game.jsx'
+import History from './features/history/History.jsx'
 import Scenery from './components/Scenery.jsx'
-import HowToPlay from './components/HowToPlay.jsx'
+import HowToPlay from './features/help/HowToPlay.jsx'
 
 export default function App() {
   const [snap, setSnap] = useState(() => session.snapshot())
   const [showHistory, setShowHistory] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [toast, setToast] = useState({ message: '', type: 'info', visible: false })
+  const toastTimer = useRef(null)
+
+  const showToast = useCallback((message, type = 'info') => {
+    setToast({ message, type, visible: true })
+    clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setToast((t) => ({ ...t, visible: false })), 2200)
+  }, [])
 
   useEffect(() => {
     const leaveHistory = (next) => next.phase !== 'lobby' && setShowHistory(false)
+    const problem = (message) => showToast(message, 'error')
     session.on('state', setSnap)
     session.on('state', leaveHistory)
-    session.on('problem', setNotice)
+    session.on('problem', problem)
     const hide = () => session.onPageHide()
     window.addEventListener('pagehide', hide)
     session.tryReconnect()
     return () => {
       session.listeners.state = session.listeners.state.filter((f) => f !== setSnap && f !== leaveHistory)
-      session.listeners.problem = session.listeners.problem.filter((f) => f !== setNotice)
+      session.listeners.problem = session.listeners.problem.filter((f) => f !== problem)
       window.removeEventListener('pagehide', hide)
     }
-  }, [])
+  }, [showToast])
 
-  useEffect(() => {
-    if (!notice) return
-    const timer = setTimeout(() => setNotice(''), 2200)
-    return () => clearTimeout(timer)
-  }, [notice])
+  const inLobby = snap.phase === 'lobby'
 
   return (
     <>
       <Scenery />
+      <Lobby hidden={!inLobby || showHistory} onHistory={() => setShowHistory(true)} />
+      {!inLobby && <Game snap={snap} showToast={showToast} />}
+      <div id="toast" className={`toast ${toast.visible ? 'show' : ''} ${toast.type}`} role="status" aria-live="polite">{toast.message}</div>
       <HowToPlay />
-      <main className={`shell ${showHistory ? 'history-shell' : ''}`}>
-        {showHistory ? <History onClose={() => setShowHistory(false)} /> : (
-          <>
-            <Title />
-            {snap.phase === 'lobby'
-              ? <Lobby onHistory={() => setShowHistory(true)} />
-              : <Game snap={snap} />}
-          </>
-        )}
-      </main>
-      {notice && <div className="toast show error" role="status">{notice}</div>}
+      {showHistory && <History onClose={() => setShowHistory(false)} />}
     </>
   )
 }

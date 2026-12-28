@@ -1,4 +1,4 @@
-import { gameInfoFor } from '../services/recorder.js'
+import { gameInfoFor } from '../../services/recorder.js'
 
 export function groupMatches(summaries) {
   const matches = new Map();
@@ -55,4 +55,31 @@ export function roundResult(round) {
   if (round.winnerName) return round.winnerName + " WON";
   if (round.draw) return "DRAW";
   return "UNFINISHED";
+}
+
+const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 'S')
+
+export function tally(rounds, nameX, xWins, oWins, nameO, draws) {
+  return `${plural(rounds, 'ROUND')} · ${nameX} ${xWins} - ${oWins} ${nameO}${draws ? ' · ' + plural(draws, 'DRAW') : ''}`
+}
+
+export function mergeRounds(histories) {
+  const rounds = []
+  const players = new Map()
+  let startedAt = null, endedAt = null, draws = 0
+  for (const history of histories) {
+    for (const round of history.rounds) {
+      rounds.push({ ...round, round: rounds.length + 1 })
+      if (round.draw) draws++
+    }
+    for (const player of history.players) {
+      const merged = players.get(player.symbol) || { symbol: player.symbol, playerName: player.playerName, wins: 0 }
+      merged.wins += player.wins || 0
+      merged.playerName = merged.playerName || player.playerName
+      players.set(player.symbol, merged)
+    }
+    if (!startedAt || String(history.startedAt) < startedAt) startedAt = history.startedAt
+    if (!endedAt || String(history.endedAt) > endedAt) endedAt = history.endedAt
+  }
+  return { players: [...players.values()], rounds, roundCount: rounds.length, draws, startedAt, endedAt }
 }

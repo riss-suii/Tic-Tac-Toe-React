@@ -12,7 +12,7 @@ export class TabLink {
         this.channel = new BroadcastChannel(CHANNEL);
         this.channel.onmessage = (event) => this.receive(event.data);
       }
-    } catch (error) {
+    } catch {
       this.channel = null;
     }
   }

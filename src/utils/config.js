@@ -1,12 +1,4 @@
 export const CONFIG = {
-  SERVER_PORT: 8080,
-  SERVER_URL: "",
-
-  HISTORY_URL: "",
-  HISTORY_PATH: "/tictactoeserver/api/v1",
-
-  MULTIPLAYER_PATH: "/TicTacToeServer/tictactoeserver",
-
   POLL_MS: 1000,
   MISS_LIMIT: 3,
   REQUEST_TIMEOUT_MS: 5000,

@@ -1,11 +1,4 @@
-import { Assets } from "./assets.js";
 import { CONFIG } from "./config.js";
-
-const LINES = [
-  [0, 1, 2], [3, 4, 5], [6, 7, 8],
-  [0, 3, 6], [1, 4, 7], [2, 5, 8],
-  [0, 4, 8], [2, 4, 6]
-];
 
 export const Helpers = {
   emptyBoard() {
@@ -22,16 +15,6 @@ export const Helpers = {
 
   sameBoard(a, b) {
     return a.length === b.length && a.every((tile, i) => tile === b[i]);
-  },
-
-  checkWin(board) {
-    for (const line of LINES) {
-      const [a, b, c] = line;
-      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
-        return { tile: board[a], line };
-      }
-    }
-    return null;
   },
 
   nextTurn(board, first = "X") {
@@ -53,11 +36,6 @@ export const Helpers = {
 
   otherTile(tile) {
     return tile === "X" ? "O" : "X";
-  },
-
-  tokenFor(tile, vsBot = false) {
-    if (tile === "X") return Assets.mario;
-    return vsBot ? Assets.bowser : Assets.luigi;
   },
 
   normalizeKey(raw) {

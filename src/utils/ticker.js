@@ -22,7 +22,7 @@ export class Ticker {
       };
       worker.postMessage(this.ms);
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-    } catch (error) {
+    } catch {
       this.worker = null;
       this.useInterval();
     }

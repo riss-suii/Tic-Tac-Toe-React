@@ -11,7 +11,7 @@ export class GameAudio {
   loadMuted() {
     try {
       return localStorage.getItem(this.storeKey) === "1";
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -39,7 +39,7 @@ export class GameAudio {
       }
       if (this.ctx.state === "suspended") this.ctx.resume();
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   }

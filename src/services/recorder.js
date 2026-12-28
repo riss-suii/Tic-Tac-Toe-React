@@ -48,7 +48,7 @@ export function localPlayerId() {
       sessionStorage.setItem(PLAYER_KEY, id);
     }
     return id;
-  } catch (error) {
+  } catch {
     if (!fallbackPlayerId) fallbackPlayerId = newId();
     return fallbackPlayerId;
   }
@@ -57,7 +57,7 @@ export function localPlayerId() {
 export function gameInfoFor(gameid) {
   try {
     return (JSON.parse(sessionStorage.getItem(GAMES_KEY)) || {})[gameid] || null;
-  } catch (error) {
+  } catch {
     return null;
   }
 }
@@ -148,7 +148,7 @@ export class MoveRecorder {
   load() {
     try {
       return JSON.parse(sessionStorage.getItem(STORE_KEY));
-    } catch (error) {
+    } catch {
       return null;
     }
   }
