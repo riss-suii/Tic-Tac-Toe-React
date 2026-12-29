@@ -14,5 +14,5 @@ export const CONFIG = {
   BOT_MISTAKE_RATE: 0.3,
 
   KEY_LENGTH: 6,
-  KEY_PATTERN: /^[A-Z0-9]{3,16}$/
-};
+  KEY_PATTERN: /^[A-Z0-9]{3,16}$/,
+}

@@ -11,7 +11,7 @@ Needs Node.js 20.19+ or 22.12+.
 2. In this folder: `npm install`, then `npm run dev`
 3. Open http://localhost:5173
 
-`VITE_API_URL` in `.env` sets the API base path. Vite proxies it to `http://localhost:8081`
+`VITE_API_URL` in `.env` (optional, copy `.env.example`) sets the API base path. Vite proxies it to `http://localhost:8081`
 (see `vite.config.js`), so the service needs no CORS change. Restart Vite after editing either file.
 
 ## Project tree
@@ -19,11 +19,13 @@ Needs Node.js 20.19+ or 22.12+.
 ```
 src/
   api/gameApi.js       every call to the web service
-  components/          shared UI: Modal, Token, Title, Scenery
+  components/          shared UI: Modal, Token, Title, Scenery, Sprite, UsedBlock
+    tokens/            SVG art for Mario, Luigi and Bowser
+  hooks/               useToast
   features/
     lobby/             Lobby
     game/              Game, Board, Square, Scoreboard, Dice, FinishedModal, calculateWinner
-    history/           History, MatchList, RoundMoves, Replay
+    history/           History, MatchList, GameDetail, RoundMoves, Replay, Dates
     help/              HowToPlay
   services/            game session, move recorder, bot, audio, tab sync (no UI)
   utils/               config and small helpers

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
-import Token, { UsedBlock } from '../../components/Token.jsx'
+import Token from '../../components/Token.jsx'
+import UsedBlock from '../../components/UsedBlock.jsx'
 import { Helpers } from '../../utils/helpers.js'
+import Sprite from '../../components/Sprite.jsx'
 
 export default function Square({ index, value, vsBot, winning, shaking, locked, disabled, onSquareClick }) {
   const [placed, setPlaced] = useState(null)
@@ -21,9 +23,9 @@ export default function Square({ index, value, vsBot, winning, shaking, locked, 
     <button type="button" role="gridcell" data-index={index} disabled={disabled} aria-disabled={locked} onClick={onSquareClick}
       aria-label={`Block ${index + 1}, ${used ? Helpers.playerName(value, vsBot) : 'empty'}`}
       className={`cell ${value ? 'bump' : ''} ${used ? 'used' : ''} ${winning ? 'win' : ''} ${shaking ? 'nope' : ''}`}>
-      <span className="blk">{used ? <UsedBlock /> : <img className="px" src="/assets/images/question-block.png" alt="" />}</span>
+      <span className="blk">{used ? <UsedBlock /> : <Sprite name="question-block" />}</span>
       {used ? <Token tile={value} vsBot={vsBot} /> : <span className="tok" />}
-      {value && popped !== value && <span className="coin"><img className="px" src="/assets/images/coin.png" alt="" /></span>}
+      {value && popped !== value && <span className="coin"><Sprite name="coin" /></span>}
     </button>
   )
 }

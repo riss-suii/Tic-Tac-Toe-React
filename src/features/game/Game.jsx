@@ -8,6 +8,7 @@ import Dice from './Dice.jsx'
 import Scoreboard from './Scoreboard.jsx'
 import FinishedModal from './FinishedModal.jsx'
 import { ENDINGS, verdict, status } from './gameText.js'
+import Sprite from '../../components/Sprite.jsx'
 
 export default function Game({ snap, showToast }) {
   const [muted, setMuted] = useState(audio.muted)
@@ -82,7 +83,6 @@ export default function Game({ snap, showToast }) {
   const leave = () => { setConfirming(false); session.exit() }
   const requestExit = () => (spectator ? leave() : setConfirming(true))
   const opponent = myTile ? Helpers.playerName(Helpers.otherTile(myTile), vsBot) : ''
-  const coin = <img className="px" src="/assets/images/coin.png" alt="" />
   const [endTitle, endText] = ENDINGS[snap.endReason] || ENDINGS.GAME_ENDED
   const wins = (count) => count + (count === 1 ? ' WIN' : ' WINS')
 
@@ -96,7 +96,7 @@ export default function Game({ snap, showToast }) {
         </div>
         <Scoreboard scores={scores} turn={turn} myTile={myTile} vsBot={vsBot} />
         <div id="status-bar" className="status" role="status" aria-live="polite">
-          <span className="plant-ico"><img className="px" src="/assets/images/piranha-plant.png" alt="" /></span>
+          <span className="plant-ico"><Sprite name="piranha-plant" /></span>
           <span id="status-text">{status(snap)}</span>
         </div>
         <Board squares={board} vsBot={vsBot} line={result?.line} shaking={shaking} onPlay={play}
@@ -111,7 +111,7 @@ export default function Game({ snap, showToast }) {
           buttons={[['YES, LEAVE', leave], ['STAY', () => setConfirming(false), 'green']]} />
       )}
       {!confirming && phase === 'waiting' && !spectator && snap.rematchRequested && (
-        <Modal title="REMATCH SENT!" text={`WAITING FOR ${opponent} TO ACCEPT...`} icon={coin} buttons={[['CANCEL', leave]]} />
+        <Modal title="REMATCH SENT!" text={`WAITING FOR ${opponent} TO ACCEPT...`} icon={<Sprite name="coin" />} buttons={[['CANCEL', leave]]} />
       )}
       {!confirming && phase === 'waiting' && role === 'host' && !snap.rematchRequested && (
         <Modal title="WAITING FOR PLAYER 2" text="SHARE THIS GAME KEY:" code={snap.key}
@@ -122,7 +122,7 @@ export default function Game({ snap, showToast }) {
           playAgain={() => rematch('playAgain')} acceptRematch={() => rematch('acceptRematch')} />
       )}
       {phase === 'ended' && (
-        <Modal title={endTitle} text={endText} icon={coin}
+        <Modal title={endTitle} text={endText} icon={<Sprite name="coin" />}
           tone={['YOU_LEFT', 'OTHER_TAB_ENDED'].includes(snap.endReason) ? '' : 'bad'}
           details={[`MARIO: ${wins(scores.X)}`, `${Helpers.playerName('O', vsBot)}: ${wins(scores.O)}`, `DRAWS: ${scores.D}`, verdict(snap)]}
           buttons={[['BACK TO LOBBY', () => session.backToLobby(), 'gold']]} />

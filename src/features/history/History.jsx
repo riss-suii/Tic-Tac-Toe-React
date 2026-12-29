@@ -2,11 +2,10 @@ import { useState, useEffect } from 'react'
 import { gameApi } from '../../api/gameApi.js'
 import { playerId } from '../../services/game.js'
 import { toHistory, toSummary } from './buildHistory.js'
-import { groupMatches, mergeRounds, playerName, tally } from './matches.js'
+import { groupMatches, mergeRounds, playerName } from './matches.js'
 import MatchList from './MatchList.jsx'
-import RoundMoves from './RoundMoves.jsx'
+import GameDetail from './GameDetail.jsx'
 import Replay from './Replay.jsx'
-import Dates from './Dates.jsx'
 
 async function loadHistory(gameid) {
   const moves = await gameApi.gameMoves(gameid)
@@ -22,23 +21,6 @@ async function loadMatches() {
 async function loadMatch(match) {
   const histories = (await Promise.all(match.gameids.map(loadHistory))).filter(Boolean)
   return histories.length ? mergeRounds(histories) : null
-}
-
-function GameDetail({ game, gameKey, onReplay }) {
-  if (!game) return <p>NO SAVED MOVES FOR THIS GAME.</p>
-  const winsOf = (symbol) => game.players.find((p) => p.symbol === symbol)?.wins || 0
-  return (
-    <>
-      <div className="history-meta">
-        {gameKey && <span className="history-line">GAME KEY: {gameKey}</span>}
-        <Dates startedAt={game.startedAt} endedAt={game.endedAt} />
-        <span className="history-line">
-          {tally(game.roundCount, playerName(game, 'X'), winsOf('X'), winsOf('O'), playerName(game, 'O'), game.draws)}
-        </span>
-      </div>
-      {game.rounds.map((round) => <RoundMoves key={round.round} round={round} onReplay={() => onReplay(round)} />)}
-    </>
-  )
 }
 
 export default function History({ onClose }) {

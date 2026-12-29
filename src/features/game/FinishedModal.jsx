@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react'
 import { Helpers } from '../../utils/helpers.js'
 import Modal from '../../components/Modal.jsx'
 import Token from '../../components/Token.jsx'
+import Sprite from '../../components/Sprite.jsx'
 
-const coin = <img className="px" src="/assets/images/coin.png" alt="" />
+const coin = <Sprite name="coin" />
 
 export default function FinishedModal({ snap, leave, playAgain, acceptRematch }) {
   const [ready, setReady] = useState(false)

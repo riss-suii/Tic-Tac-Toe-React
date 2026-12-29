@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { session } from './services/game.js'
+import useToast from './hooks/useToast.js'
 import Lobby from './features/lobby/Lobby.jsx'
 import Game from './features/game/Game.jsx'
 import History from './features/history/History.jsx'
@@ -9,14 +10,7 @@ import HowToPlay from './features/help/HowToPlay.jsx'
 export default function App() {
   const [snap, setSnap] = useState(() => session.snapshot())
   const [showHistory, setShowHistory] = useState(false)
-  const [toast, setToast] = useState({ message: '', type: 'info', visible: false })
-  const toastTimer = useRef(null)
-
-  const showToast = useCallback((message, type = 'info') => {
-    setToast({ message, type, visible: true })
-    clearTimeout(toastTimer.current)
-    toastTimer.current = setTimeout(() => setToast((t) => ({ ...t, visible: false })), 2200)
-  }, [])
+  const [toast, showToast] = useToast()
 
   useEffect(() => {
     const leaveHistory = (next) => next.phase !== 'lobby' && setShowHistory(false)

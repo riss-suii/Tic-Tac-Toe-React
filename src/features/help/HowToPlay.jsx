@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { STEPS } from './howToPlaySteps.js'
 import { audio } from '../../services/game.js'
+import Sprite from '../../components/Sprite.jsx'
 
 export default function HowToPlay() {
   const [open, setOpen] = useState(false)
@@ -40,9 +41,9 @@ export default function HowToPlay() {
       <button ref={button} id="help-block" type="button" className="help-block" title="How to play"
         aria-label="How to play" aria-haspopup="dialog"
         onClick={() => { if (open) return; audio.unlock(); audio.bump(); setHits((n) => n + 1) }}>
-        <span className="help-img"><img className="px" src="/assets/images/question-block.png" alt="" /></span>
+        <span className="help-img"><Sprite name="question-block" /></span>
         <span className="help-caption">HOW TO PLAY</span>
-        {hits > 0 && <span key={hits} className="coin"><img className="px" src="/assets/images/coin.png" alt="" /></span>}
+        {hits > 0 && <span key={hits} className="coin"><Sprite name="coin" /></span>}
       </button>
       <div id="howto-popup" className={`modal howto-modal ${open ? 'show' : ''}`} role="dialog" aria-modal="true"
         aria-labelledby="howto-title" onClick={(e) => e.target === e.currentTarget && close()}>
