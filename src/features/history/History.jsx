@@ -36,7 +36,7 @@ export default function History({ onClose }) {
     const failed = match ? 'CANNOT LOAD THIS GAME. IS THE WEB SERVICE RUNNING?' : 'CANNOT LOAD HISTORY. IS THE WEB SERVICE RUNNING?'
     load
       .then((value) => !ignore && setData({ key, value, error: '' }))
-      .catch(() => !ignore && setData({ key, value: null, error: failed }))
+      .catch((error) => !ignore && setData({ key, value: null, error: error?.status ? error.message.toUpperCase() : failed }))
     return () => { ignore = true }
   }, [key, match])
 

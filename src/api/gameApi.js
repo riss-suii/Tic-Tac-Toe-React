@@ -18,7 +18,17 @@ async function request(path, { method = 'GET', body, keepalive = false, allow = 
     throw new Error(UNREACHABLE)
   }
   if (!response.ok && !allow.includes(response.status)) {
-    throw new Error('SERVER ERROR ' + response.status)
+    // Surface the server's own message (400/404/500 replies carry {"msg": ...})
+    // so the UI can show the corresponding error text.
+    let serverMsg = ''
+    try {
+      serverMsg = (await response.json())?.msg || ''
+    } catch {
+      // No JSON body to read - fall back to the status below.
+    }
+    const error = new Error(serverMsg || 'SERVER ERROR ' + response.status)
+    error.status = response.status
+    throw error
   }
   return response
 }
@@ -75,7 +85,11 @@ export const gameApi = {
   signalRematch: (key, playerid, round) => send('/signals/rematch/' + encodeURIComponent(key), { playerid, round }),
   signalLeave: (key, playerid, round) => send('/signals/leave/' + encodeURIComponent(key), { playerid, round }),
 
-  // Saved games
+  // Saved games. The specification names these POST /game/save,
+  // GET /player/{playerid}/games and GET /game/{gameid}; the Spring Boot
+  // server exposes the same calls under the plural paths below
+  // (GameController @RequestMapping("/api/v1/games"), PlayerController
+  // @RequestMapping("/api/v1/players") in Tic-Tac-Toe-Spring-Boot).
   saveMove: (move) => send('/games/save', move),
   playerGames: (playerid) => findList('/players/' + encodeURIComponent(playerid) + '/games'),
   gameMoves: (gameid) => findList('/games/' + encodeURIComponent(gameid)),

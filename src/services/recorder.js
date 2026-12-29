@@ -133,7 +133,7 @@ export class MoveRecorder {
       location,
       datesave: timestamp(),
     }
-    this.queue = this.queue.then(() => this.api.saveMove(move)).catch(() => this.onError())
+    this.queue = this.queue.then(() => this.api.saveMove(move)).catch((error) => this.onError(error))
   }
 
   nextMatch(room) {

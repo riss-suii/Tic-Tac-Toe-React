@@ -11,7 +11,7 @@ Needs Node.js 20.19+ or 22.12+.
 2. In this folder: `npm install`, then `npm run dev`
 3. Open http://localhost:5173
 
-`VITE_API_URL` in `.env` (optional, copy `.env.example`) sets the API base path. Vite proxies it to `http://localhost:8081`
+`VITE_API_URL` in `.env` sets the API base path. Vite proxies it to `http://localhost:8081`
 (see `vite.config.js`), so the service needs no CORS change. Restart Vite after editing either file.
 
 ## Project tree
