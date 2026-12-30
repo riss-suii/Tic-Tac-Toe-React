@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { gameApi } from '../../api/gameApi.js'
 import { playerId } from '../../services/game.js'
 import { toHistory, toSummary } from './buildHistory.js'
@@ -27,6 +27,9 @@ export default function History({ onClose }) {
   const [match, setMatch] = useState(null)
   const [data, setData] = useState({ key: null, value: null, error: '' })
   const [replay, setReplay] = useState(null)
+  const [listPage, setListPage] = useState(1)
+  const [roundPage, setRoundPage] = useState(1)
+  const bodyRef = useRef(null)
   const key = match ? match.key : 'list'
   const loading = data.key !== key
 
@@ -40,6 +43,19 @@ export default function History({ onClose }) {
     return () => { ignore = true }
   }, [key, match])
 
+  useEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0
+  }, [listPage, roundPage, match])
+
+  const ready = !loading && !data.error && data.value
+  const items = match ? data.value?.rounds || [] : data.value || []
+  const perPage = 5
+  const totalPages = Math.max(1, Math.ceil(items.length / perPage))
+  const page = Math.min(match ? roundPage : listPage, totalPages)
+  const pageItems = items.slice((page - 1) * perPage, page * perPage)
+  const setPage = (next) => (match ? setRoundPage(next) : setListPage(next))
+  const selectMatch = (next) => { setMatch(next); setRoundPage(1) }
+
   let title = 'HISTORY'
   if (match) {
     const game = !loading && data.value
@@ -50,12 +66,19 @@ export default function History({ onClose }) {
     <main id="history-page" className="shell history-shell">
       <section className="card howto history-card">
         <h2>{title}</h2>
-        <div className="history-body">
+        <div className="history-body" ref={bodyRef}>
           {loading && <p>LOADING...</p>}
           {!loading && data.error && <p>{data.error}</p>}
-          {!loading && !data.error && !match && <MatchList matches={data.value} onSelect={setMatch} />}
-          {!loading && !data.error && match && <GameDetail game={data.value} gameKey={match.gameKey} onReplay={setReplay} />}
+          {!loading && !data.error && !match && <MatchList matches={pageItems} onSelect={selectMatch} />}
+          {!loading && !data.error && match && <GameDetail game={data.value} gameKey={match.gameKey} rounds={pageItems} onReplay={setReplay} />}
         </div>
+        {ready && totalPages > 1 && (
+          <div className="history-pager">
+            <button type="button" className="btn" disabled={page <= 1} onClick={() => setPage(page - 1)}>PREV</button>
+            <span className="history-page-label" aria-live="polite">PAGE {page}/{totalPages}</span>
+            <button type="button" className="btn" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>NEXT</button>
+          </div>
+        )}
         <div className="actions">
           <button type="button" className="btn gold" hidden={!match} onClick={() => setMatch(null)}>BACK</button>
           <button type="button" className="btn" onClick={onClose}>CLOSE</button>

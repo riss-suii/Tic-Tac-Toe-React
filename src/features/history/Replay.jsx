@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Helpers } from '../../utils/helpers.js'
 import { roundResult } from './matches.js'
 import Board from '../game/Board.jsx'
@@ -13,6 +13,12 @@ export default function Replay({ round, vsBot, onClose }) {
     const timer = setTimeout(() => setStep(step + 1), 2000)
     return () => clearTimeout(timer)
   }, [step, done])
+
+  const againRef = useRef(null)
+
+  useEffect(() => {
+    if (done) againRef.current?.focus()
+  }, [done])
 
   const board = Helpers.emptyBoard()
   moves.slice(0, step).forEach((m) => { board[m.location] = m.symbol })
@@ -31,7 +37,10 @@ export default function Replay({ round, vsBot, onClose }) {
             {done && <span className="history-line">{roundResult(round)}</span>}
           </p>
         </div>
-        <div className="actions"><button type="button" className="btn gold" onClick={onClose}>BACK</button></div>
+        <div className="actions">
+          <button ref={againRef} type="button" className="btn green" onClick={() => setStep(0)}>REPLAY</button>
+          <button type="button" className="btn gold" onClick={onClose}>BACK</button>
+        </div>
       </div>
     </div>
   )

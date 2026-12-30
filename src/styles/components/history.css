@@ -26,6 +26,23 @@
   line-height: 1.8;
 }
 
+.history-pager {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.history-page-label {
+  font-size: 0.6rem;
+}
+
+.history-pager .btn:disabled {
+  cursor: default;
+}
+
 .replay-modal {
   z-index: 30;
 }
@@ -70,61 +87,6 @@
 
 .history-game.result-draw {
   --stripe: #f8b800;
-}
-
-.history-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 0.55rem;
-  line-height: 1.7;
-}
-
-.history-table th,
-.history-table td {
-  padding: 6px 8px;
-  border-bottom: 2px solid var(--black);
-  vertical-align: top;
-}
-
-.history-table .history-date {
-  white-space: normal;
-}
-
-.history-row {
-  box-shadow: inset 6px 0 0 var(--stripe, #8a8a8a);
-}
-
-.history-row.result-mario {
-  --stripe: #d82800;
-}
-
-.history-row.result-luigi {
-  --stripe: #00a800;
-}
-
-.history-row.result-bowser {
-  --stripe: #c84c0c;
-}
-
-.history-row.result-draw {
-  --stripe: #f8b800;
-}
-
-.history-match-btn {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  text-decoration: underline;
-  text-align: left;
-}
-
-.history-moves {
-  margin-top: 8px;
-  background: #fff;
 }
 
 .history-line,
