@@ -7,7 +7,6 @@ const COUNTER_KEY = 'mario-ttt-match-counters'
 const GAMES_KEY = 'mario-ttt-saved-games'
 let fallbackPlayerId = ''
 
-/** Formats 16 bytes as a version 4 UUID. */
 function toUuid(bytes) {
   bytes[6] = (bytes[6] & 0x0f) | 0x40
   bytes[8] = (bytes[8] & 0x3f) | 0x80

@@ -5,14 +5,24 @@ Play two-player in two tabs, watch a game, practise against Bowser, and replay s
 
 ## Run
 
-Needs Node.js 20.19+ or 22.12+.
+Needs Node.js 20.19+ or 22.12+ for this app, and Java 25 for the web service.
 
-1. Start the web service on port 8081: `./mvnw spring-boot:run`
-2. In this folder: `npm install`, then `npm run dev`
-3. Open http://localhost:5173
+1. Start the web service ([Tic-Tac-Toe-Spring-Boot](https://github.com/riss-suii/Tic-Tac-Toe-Spring-Boot)) on port 8081: `./mvnw spring-boot:run`
+2. Copy `.env.example` to `.env` (all defaults work as-is).
+3. In this folder: `npm install`, then `npm run dev`
+4. Open http://localhost:5173
 
-`VITE_API_URL` in `.env` sets the API base path. Vite proxies it to `http://localhost:8081`
-(see `vite.config.js`), so the service needs no CORS change. Restart Vite after editing either file.
+Port **5173** is the Vite dev server serving this app; port **8081** is the Spring Boot API
+(under the `/tictactoeserver` context path). The browser only talks to Vite, which proxies
+`/tictactoeserver` to `http://localhost:8081` (see `vite.config.js`), so the service needs no
+CORS change. `VITE_API_URL` in `.env` overrides the API base path (default `/tictactoeserver/api/v1`);
+restart Vite after editing `.env` or `vite.config.js`.
+
+## Build
+
+`npm run build` writes the production bundle to `dist/` (gitignored). `npm run preview` serves
+that bundle locally with the same API proxy. Only `src/`, config files, and `package-lock.json`
+are needed to install and run the app — `node_modules/` and `dist/` are never committed.
 
 ## Project tree
 
@@ -45,6 +55,11 @@ src/
 | Save a move | `POST /games/save` |
 | History | `GET /players/{playerid}/games`, `GET /games/{gameid}` |
 
+The specification names the saved-game calls `POST /game/save`, `GET /player/{playerid}/games`
+and `GET /game/{gameid}`; the Spring Boot server exposes the same calls under the plural paths
+above. Every move is saved with `POST /games/save` right after it is played. REST failures
+(400/404/500) carry a `{"msg": ...}` body, which the UI displays as the error text.
+
 ## React concepts applied
 
 - **Function components and JSX:** every screen is a function component; the player tokens are JSX SVG.
@@ -56,3 +71,8 @@ src/
 - **Conditional rendering:** `if`, `? :` and `&&` pick screens, modals and messages.
 - **Lists and keys:** squares, matches and moves are rendered with `map()`.
 - **Events:** clicks and key presses are handled with `onClick`, `onChange` and `onKeyDown`.
+
+## Troubleshooting
+
+- **"CANNOT REACH THE WEB SERVICE"** — the Spring Boot service is not running on port 8081, or Vite was started before it. Start the service, then reload the page.
+- **History stays empty** — games are saved under the player id kept in this tab's `sessionStorage`, so open History in the same browser tab session you played in.
