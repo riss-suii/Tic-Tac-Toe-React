@@ -1,15 +1,25 @@
 .history-shell {
   justify-content: flex-start;
+  padding-bottom: 12px;
 }
 
 .history-card {
-  flex: 1;
-  min-height: 0;
+  flex: none;
   max-width: 560px;
+  padding: 14px 16px;
+}
+
+.card.history-card {
+  max-height: none;
+  overflow: visible;
 }
 
 .history-card .actions {
   flex: none;
+}
+
+.history-card h2 {
+  margin-bottom: 8px;
 }
 
 .history-body {
@@ -24,6 +34,13 @@
   text-align: center;
   font-size: 0.65rem;
   line-height: 1.8;
+}
+
+.history-card .history-body {
+  flex: none;
+  overflow: hidden;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 
 .history-pager {
@@ -62,6 +79,8 @@
 
 .history-game {
   flex: none;
+  padding: 6px 12px;
+  line-height: 1.4;
   font-size: 0.6rem;
   text-align: left;
 }
@@ -89,6 +108,29 @@
   --stripe: #f8b800;
 }
 
+.history-match-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.history-match-meta {
+  display: block;
+  font-size: 0.52rem;
+  margin-top: 4px;
+}
+
+.history-match-line {
+  display: block;
+}
+
+.history-match-dates {
+  white-space: nowrap;
+  font-size: 0.48rem;
+}
+
 .history-line,
 .history-date {
   display: block;
@@ -110,21 +152,34 @@
 
 .history-round {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   background: #fff1dc;
   color: var(--black);
   border: 4px solid var(--black);
   box-shadow: 4px 4px 0 var(--black);
-  padding: 10px 12px 12px;
+  padding: 8px 12px;
   text-align: left;
+}
+
+.history-round-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.history-round-main .history-date {
+  white-space: normal;
+  font-size: 0.5rem;
 }
 
 .history-round-title {
   font-size: 0.7rem;
-  margin-bottom: 6px;
+  margin: 0;
 }
 
 .history-replay {
-  margin-top: 10px;
+  margin: 0;
   font-size: 0.6rem;
 }
 

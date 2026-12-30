@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { gameApi } from '../../api/gameApi.js'
 import { playerId } from '../../services/game.js'
 import { toHistory, toSummary } from './buildHistory.js'
@@ -29,7 +29,6 @@ export default function History({ onClose }) {
   const [replay, setReplay] = useState(null)
   const [listPage, setListPage] = useState(1)
   const [roundPage, setRoundPage] = useState(1)
-  const bodyRef = useRef(null)
   const key = match ? match.key : 'list'
   const loading = data.key !== key
 
@@ -42,10 +41,6 @@ export default function History({ onClose }) {
       .catch((error) => !ignore && setData({ key, value: null, error: error?.status ? error.message.toUpperCase() : failed }))
     return () => { ignore = true }
   }, [key, match])
-
-  useEffect(() => {
-    if (bodyRef.current) bodyRef.current.scrollTop = 0
-  }, [listPage, roundPage, match])
 
   const ready = !loading && !data.error && data.value
   const items = match ? data.value?.rounds || [] : data.value || []
@@ -66,7 +61,7 @@ export default function History({ onClose }) {
     <main id="history-page" className="shell history-shell">
       <section className="card howto history-card">
         <h2>{title}</h2>
-        <div className="history-body" ref={bodyRef}>
+        <div className="history-body">
           {loading && <p>LOADING...</p>}
           {!loading && data.error && <p>{data.error}</p>}
           {!loading && !data.error && !match && <MatchList matches={pageItems} onSelect={selectMatch} />}

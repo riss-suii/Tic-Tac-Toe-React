@@ -105,8 +105,15 @@ export class GameSession {
     this.emit('state', this.snapshot())
   }
 
+  async roomFinished(key) {
+    return this.api.board(key).then((cells) => Boolean(calculateWinner(cells)) || Helpers.isFull(cells)).catch(() => null)
+  }
+
   async host(key) {
-    if (await this.api.check(key)) return { ok: false, reason: 'KEY_IN_USE' }
+    if (await this.api.check(key)) {
+      if ((await this.roomFinished(key)) === false) return { ok: false, reason: 'KEY_IN_USE' }
+      await this.api.reset(key)
+    }
     const created = await this.api.createGame(key)
     if (!created.ok) return { ok: false, reason: 'KEY_IN_USE' }
     if (created.tile !== 'X') {
@@ -119,6 +126,10 @@ export class GameSession {
   }
 
   async join(key) {
+    if (await this.api.check(key) && (await this.roomFinished(key))) {
+      await this.api.reset(key)
+      return { ok: false, reason: 'NOT_FOUND' }
+    }
     const created = await this.api.createGame(key)
     if (!created.ok) return { ok: false, reason: 'FULL' }
     if (created.tile === 'X') {

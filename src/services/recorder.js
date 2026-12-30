@@ -104,7 +104,7 @@ export class MoveRecorder {
       game = {
         room,
         match,
-        gameid: idFromSeed(room + '|' + match + '|' + snap.round),
+        gameid: idFromSeed((snap.vsBot ? room + '|' + this.playerId : room) + '|' + match + '|' + snap.round),
         round: snap.round,
         board: Helpers.emptyBoard(),
         botId: snap.vsBot ? (fresh ? newId() : game.botId || newId()) : '',

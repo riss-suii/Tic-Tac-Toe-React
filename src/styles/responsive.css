@@ -70,7 +70,7 @@
     font-size: 0.9rem;
   }
   .panel small {
-    font-size: 0.5rem;
+    display: none;
   }
   .tag {
     left: 2px;
@@ -79,6 +79,7 @@
   }
   .status {
     font-size: 0.65rem;
+    min-height: 44px;
   }
   .btn {
     font-size: 0.62rem;
@@ -91,10 +92,21 @@
     font-size: 1rem;
   }
   .lobby-card {
-    padding: 16px 12px;
+    gap: 10px;
+    padding: 14px 12px;
   }
   .card.howto {
     padding: 18px 12px;
+  }
+  .lobby-card .hint {
+    line-height: 1.5;
+  }
+  .lobby-card .group {
+    margin-top: 6px;
+    gap: 10px;
+  }
+  .history-match-dates {
+    white-space: normal;
   }
 }
 
