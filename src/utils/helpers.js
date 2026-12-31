@@ -42,12 +42,6 @@ export const Helpers = {
     return tile === 'X' ? 'O' : 'X'
   },
 
-  normalizeKey(raw) {
-    return String(raw || '')
-      .trim()
-      .toUpperCase()
-  },
-
   isValidKey(key) {
     return CONFIG.KEY_PATTERN.test(key)
   },

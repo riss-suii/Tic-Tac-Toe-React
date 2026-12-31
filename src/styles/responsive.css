@@ -136,6 +136,24 @@
   }
 }
 
+@media (max-height: 760px) {
+  .masthead {
+    --title-w: clamp(150px, min(58vw, 30vh), 340px);
+    --plate-pad: 4px 8px;
+  }
+  .lobby-card {
+    gap: 10px;
+    padding: 14px 12px;
+  }
+  .lobby-card .hint {
+    line-height: 1.5;
+  }
+  .lobby-card .group {
+    margin-top: 6px;
+    gap: 10px;
+  }
+}
+
 @media (max-height: 560px) {
   :root {
     --ground-height: 28px;

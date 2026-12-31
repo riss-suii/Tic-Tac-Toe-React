@@ -37,7 +37,7 @@ src/
     game/              Game, Board, Square, Scoreboard, Dice, FinishedModal, calculateWinner
     history/           History, MatchList, GameDetail, RoundMoves, Replay, Dates
     help/              HowToPlay
-  services/            game session, move recorder, bot, audio, tab sync (no UI)
+  services/            session, realtime, recorder, bot, audio, tabs, ticker, singletons (no UI)
   utils/               config and small helpers
   styles/              CSS
 ```

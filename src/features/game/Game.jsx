@@ -1,6 +1,6 @@
 import { useState, useEffect, useEffectEvent } from 'react'
 import { Helpers } from '../../utils/helpers.js'
-import { session, audio } from '../../services/game.js'
+import { session, audio } from '../../services/singletons.js'
 import Title from '../../components/Title.jsx'
 import Modal from '../../components/Modal.jsx'
 import Board from './Board.jsx'

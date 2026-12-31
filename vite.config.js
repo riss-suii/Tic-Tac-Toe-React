@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 // so the web service needs no CORS change. changeOrigin must stay false:
 // Spring then sees a same-origin request and accepts POST and DELETE.
 const proxy = {
-  '/tictactoeserver': { target: 'http://localhost:8081', changeOrigin: false },
+  '/tictactoeserver': { target: 'http://localhost:8081', changeOrigin: false, ws: true },
 }
 
 // https://vite.dev/config/

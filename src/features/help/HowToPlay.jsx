@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { STEPS } from './howToPlaySteps.js'
-import { audio } from '../../services/game.js'
+import { audio } from '../../services/singletons.js'
 import Sprite from '../../components/Sprite.jsx'
 
 export default function HowToPlay() {

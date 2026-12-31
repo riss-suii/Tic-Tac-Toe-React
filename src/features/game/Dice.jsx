@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { CONFIG } from '../../utils/config.js'
 import { Helpers } from '../../utils/helpers.js'
-import { session, audio } from '../../services/game.js'
+import { session, audio } from '../../services/singletons.js'
 import Token from '../../components/Token.jsx'
 
 const FACES = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }

@@ -3,9 +3,10 @@ import { CONFIG } from '../utils/config.js'
 import { Dice } from '../utils/dice.js'
 import { Helpers } from '../utils/helpers.js'
 import { attempt, attemptAsync } from '../utils/safe.js'
-import { Ticker } from '../utils/ticker.js'
+import { Ticker } from './ticker.js'
 import { BowserBot } from './bot.js'
 import { TabLink } from './tabs.js'
+import { RoomRealtime } from './realtime.js'
 
 const SESSION_KEY = 'mario-ttt-session'
 const SESSION_MAX_AGE_MS = 30 * 60 * 1000
@@ -13,13 +14,13 @@ const NETWORK_ERRORS_BEFORE_WARNING = 3
 const SHARED_REASONS = ['OPPONENT_LEFT', 'GAME_ENDED']
 
 export class GameSession {
-  constructor(api, tabs = new TabLink(), historyApi = null, playerId = null) {
+  constructor(api, tabs = new TabLink(), playerId = null) {
     this.api = api
-    this.historyApi = historyApi
     this.playerId = playerId
     this.tabs = tabs
+    this.realtime = new RoomRealtime()
     this.listeners = {}
-    this.ticker = new Ticker(CONFIG.POLL_MS, () => this.tick())
+    this.ticker = new Ticker(CONFIG.TICK_MS, () => this.tick())
     this.botTimer = null
     this.rollTimer = null
     this.rollStartTimer = null
@@ -29,7 +30,7 @@ export class GameSession {
   }
 
   clear() {
-    this.stopPolling()
+    this.stopRealtime()
     this.tab = null
     this.siblings = new Map()
     this.ticketWritten = false
@@ -58,6 +59,7 @@ export class GameSession {
     this.endReason = ''
     this.missCount = 0
     this.netErrors = 0
+    this.socketWarned = false
     this.locked = false
     this.busy = false
   }
@@ -111,7 +113,10 @@ export class GameSession {
 
   async host(key) {
     if (await this.api.check(key)) {
-      if ((await this.roomFinished(key)) === false) return { ok: false, reason: 'KEY_IN_USE' }
+      const cells = await this.api.board(key).catch(() => null)
+      const finished = cells ? Boolean(calculateWinner(cells)) || Helpers.isFull(cells) : null
+      const empty = cells ? Helpers.isBoardEmpty(cells) : false
+      if (cells && !finished && !empty) return { ok: false, reason: 'KEY_IN_USE' }
       await this.api.reset(key)
     }
     const created = await this.api.createGame(key)
@@ -164,7 +169,7 @@ export class GameSession {
     this.phase = 'waiting'
     this.publish()
     this.startPresence()
-    this.startPolling()
+    this.startRealtime()
   }
 
   isPlayer() {
@@ -205,7 +210,6 @@ export class GameSession {
       if (this.siblingLost(now)) return
       this.tabs.send({ type: 'alive', seat: this.seat(), token: this.tab })
     }
-    this.poll()
     this.checkSignals()
   }
 
@@ -286,16 +290,54 @@ export class GameSession {
     })
   }
 
-  startPolling() {
+  startRealtime() {
     this.ticker.start()
     this.tick()
+    if (this.vsBot || !this.key) return
+    this.realtime.subscribe(this.key, (room) => this.onRoomMessage(room), () => this.onRoomDeleted(), () => this.syncBoard(), () => this.onSocketDisconnected())
   }
 
-  stopPolling() {
+  stopRealtime() {
     this.ticker.stop()
+    this.realtime.disconnect()
   }
 
-  async poll() {
+  onSocketDisconnected() {
+    if (this.socketWarned || this.vsBot || !this.key) return
+    this.socketWarned = true
+    this.emit('problem', 'CONNECTION PROBLEM... RETRYING')
+  }
+
+  onRoomMessage(room) {
+    if (!room || room.key !== this.key || this.phase === 'lobby' || this.phase === 'ended') return
+    if (!room.started) {
+      if (this.phase === 'playing' || this.phase === 'rolling') this.roomGone()
+      return
+    }
+    this.netErrors = 0
+    this.socketWarned = false
+    this.missCount = 0
+    this.applyBoard(room.cells.map((cell) => cell || null))
+  }
+
+  onRoomDeleted() {
+    if (!this.key || this.phase === 'lobby' || this.phase === 'ended') return
+    if (this.phase === 'playing' || this.phase === 'rolling' || this.phase === 'finished') this.roomGone()
+  }
+
+  roomGone() {
+    if (this.phase === 'playing' || this.phase === 'rolling') {
+      this.end(this.role === 'spectator' ? 'GAME_ENDED' : 'OPPONENT_LEFT')
+    } else if (this.phase === 'finished' && !this.rematchRequested && !this.rematchPrompt) {
+      if (this.role === 'spectator') this.end('GAME_ENDED')
+      else {
+        this.rematchPrompt = true
+        this.publish()
+      }
+    }
+  }
+
+  async syncBoard() {
     if (this.busy || this.locked || this.phase === 'lobby' || this.phase === 'ended') return
     this.busy = true
     const key = this.key
@@ -342,7 +384,7 @@ export class GameSession {
   }
 
   async checkSignals() {
-    if (!this.historyApi || !this.playerId || this.vsBot || this.role === 'spectator') return
+    if (!this.playerId || this.vsBot || this.role === 'spectator') return
     if (!this.key || !this.round || this.signalsBusy) return
     const watching = this.phase === 'finished' || (this.phase === 'waiting' && this.rematchRequested)
     if (!watching) return
@@ -351,7 +393,7 @@ export class GameSession {
     const key = this.key
     const round = this.round
     try {
-      const state = await attemptAsync(() => this.historyApi.signals(key, round))
+      const state = await attemptAsync(() => this.api.signals(key, round))
       if (!state || key !== this.key || round !== this.round || this.phase === 'ended') return
       const fromOpponent = (list) => (list || []).filter((id) => id !== this.playerId)
       if (fromOpponent(state.leave).length) {
@@ -368,12 +410,12 @@ export class GameSession {
   }
 
   async sendSignal(type) {
-    if (!this.historyApi || !this.playerId || this.vsBot || this.role === 'spectator') return
+    if (!this.playerId || this.vsBot || this.role === 'spectator') return
     if (!this.key || !this.round) return
     await attemptAsync(() =>
       type === 'rematch'
-        ? this.historyApi.signalRematch(this.key, this.playerId, this.round)
-        : this.historyApi.signalLeave(this.key, this.playerId, this.round),
+        ? this.api.signalRematch(this.key, this.playerId, this.round)
+        : this.api.signalLeave(this.key, this.playerId, this.round),
     )
   }
 
@@ -451,7 +493,7 @@ export class GameSession {
     this.rollPressed = true
     this.publish()
 
-    if (this.vsBot || this.role === 'spectator' || !this.historyApi || !this.myTile) return this.playRoll(0)
+    if (this.vsBot || this.role === 'spectator' || !this.myTile) return this.playRoll(0)
 
     const key = this.key
     const round = this.round
@@ -459,7 +501,7 @@ export class GameSession {
     const deadline = Date.now() + CONFIG.ROLL_SYNC_TIMEOUT_MS
     try {
       for (;;) {
-        const reply = await this.historyApi.rollDice(key, this.myTile, round)
+        const reply = await this.api.rollDice(key, this.myTile, round)
         if (!this.stillRolling(key, round, dice)) return
         if (reply.status === 'GO') return this.playRoll(reply.delayMs || 0)
         if (Date.now() >= deadline) return this.playRoll(0)
@@ -515,7 +557,7 @@ export class GameSession {
   end(reason, tellOthers = true) {
     const wasPlayer = this.isPlayer() && this.isActive()
     if (wasPlayer && tellOthers) this.tabs.send({ type: 'ended', seat: this.seat(), reason })
-    this.stopPolling()
+    this.stopRealtime()
     this.clearRollTimers()
     this.phase = 'ended'
     this.endReason = reason
@@ -618,7 +660,7 @@ export class GameSession {
     const alreadyOver = this.phase === 'ended'
     const showScore = !alreadyOver && this.role !== 'spectator' && this.round > 0
     this.locked = true
-    this.stopPolling()
+    this.stopRealtime()
 
     if (this.isPlayer() && key && !alreadyOver) {
       await attemptAsync(async () => {
@@ -643,18 +685,10 @@ export class GameSession {
     this.publish()
   }
 
-  onPageHide() {
-    if (this.role === 'spectator') return
-    if (!this.isPlayer() || !this.isActive()) return
-    const key = this.key
-    this.tabs.send({ type: 'ended', seat: this.seat(), reason: 'TAB_CLOSED' })
-    this.clearSession()
-    this.api.reset(key).catch(() => {})
-  }
-
   saveSession() {
-    const online = ['host', 'guest', 'spectator'].includes(this.role)
-    if (!online || !this.key || this.phase === 'lobby' || this.phase === 'ended') return
+    const online = ['host', 'guest', 'spectator'].includes(this.role) && this.key
+    const bot = this.vsBot && this.role === 'solo'
+    if ((!online && !bot) || this.phase === 'lobby' || this.phase === 'ended') return
     if (this.ticketWritten && !this.ticketIntact()) return
     attempt(() => {
       sessionStorage.setItem(
@@ -666,6 +700,9 @@ export class GameSession {
           phase: this.phase,
           round: this.round,
           scores: this.scores,
+          vsBot: this.vsBot,
+          board: bot ? [...this.board] : undefined,
+          first: bot ? this.first : undefined,
           tab: this.tab,
           savedAt: Date.now(),
         }),
@@ -692,12 +729,38 @@ export class GameSession {
   }
 
   async tryReconnect() {
+    if (this.reconnecting) return false
+    this.reconnecting = true
     const saved = this.loadSession()
     if (!saved) return false
     const player = saved.role === 'host' || saved.role === 'guest'
 
     try {
       const duplicate = player && (await this.tabs.isTokenLive(saved.tab))
+
+      if (saved.vsBot || saved.role === 'solo') {
+        this.clear()
+        this.vsBot = true
+        this.role = 'solo'
+        this.myTile = 'X'
+        this.round = saved.round || 1
+        this.scores = { ...saved.scores }
+        this.board = Array.isArray(saved.board) ? [...saved.board] : Helpers.emptyBoard()
+        this.first = saved.first || 'X'
+        this.dice = Dice.decide('bot-' + Date.now() + '-' + Math.random())
+        this.tab = TabLink.newToken()
+        this.ticketWritten = false
+        if (saved.phase === 'rolling' || Helpers.isBoardEmpty(this.board)) {
+          this.startRolling(Helpers.emptyBoard())
+        } else {
+          this.phase = saved.phase === 'finished' ? 'finished' : 'playing'
+          this.counted = saved.phase === 'finished'
+          this.checkResult()
+          this.publish()
+          if (this.phase === 'playing' && Helpers.nextTurn(this.board, this.first) === 'O') this.botTurn()
+        }
+        return true
+      }
 
       const started = await this.api.check(saved.key)
       if (!started && saved.phase !== 'waiting') {
@@ -723,7 +786,7 @@ export class GameSession {
         this.phase = 'waiting'
         this.rematchRequested = saved.phase === 'waiting' && saved.round > 0
         this.publish()
-        this.startPolling()
+        this.startRealtime()
         return true
       }
 
@@ -741,10 +804,11 @@ export class GameSession {
         this.publish()
       }
 
-      this.startPolling()
+      this.startRealtime()
       return true
-    } catch {
-      this.clearSession()
+    } catch (error) {
+      this.reconnecting = false
+      if (error && error.status) this.clearSession()
       this.clear()
       return false
     }

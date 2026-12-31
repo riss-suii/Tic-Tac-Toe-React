@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Title from '../../components/Title.jsx'
 import { Helpers } from '../../utils/helpers.js'
-import { session, audio } from '../../services/game.js'
+import { session, audio } from '../../services/singletons.js'
 
 const FAILURES = {
   KEY_IN_USE: 'THAT KEY IS ALREADY IN USE. JOIN IT, OR PICK ANOTHER KEY.',

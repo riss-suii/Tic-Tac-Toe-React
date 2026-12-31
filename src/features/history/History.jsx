@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { gameApi } from '../../api/gameApi.js'
-import { playerId } from '../../services/game.js'
+import { playerId } from '../../services/singletons.js'
 import { toHistory, toSummary } from './buildHistory.js'
 import { groupMatches, mergeRounds, playerName } from './matches.js'
 import MatchList from './MatchList.jsx'
@@ -43,7 +43,7 @@ export default function History({ onClose }) {
   }, [key, match])
 
   const ready = !loading && !data.error && data.value
-  const items = match ? data.value?.rounds || [] : data.value || []
+  const items = match ? (Array.isArray(data.value?.rounds) ? data.value.rounds : []) : (Array.isArray(data.value) ? data.value : [])
   const perPage = 5
   const totalPages = Math.max(1, Math.ceil(items.length / perPage))
   const page = Math.min(match ? roundPage : listPage, totalPages)

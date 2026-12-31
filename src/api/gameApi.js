@@ -1,6 +1,6 @@
 import { CONFIG } from '../utils/config.js'
 
-const API_URL = (import.meta.env.VITE_API_URL || '/tictactoeserver/api/v1').replace(/\/$/, '')
+export const API_URL = (import.meta.env.VITE_API_URL || '/tictactoeserver/api/v1').replace(/\/$/, '')
 const UNREACHABLE = 'CANNOT REACH THE WEB SERVICE. IS SPRING BOOT RUNNING?'
 
 async function request(path, { method = 'GET', body, keepalive = false, allow = [] } = {}) {
