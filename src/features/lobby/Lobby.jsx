@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState } from 'react'
 import Title from '../../components/Title.jsx'
 import { Helpers } from '../../utils/helpers.js'
 import { session, audio } from '../../services/singletons.js'
@@ -17,14 +17,6 @@ export default function Lobby({ hidden, onHistory }) {
   const [mode, setMode] = useState('two')
 
   const [shake, setShake] = useState(0)
-  const input = useRef(null)
-
-  useEffect(() => {
-    if (!shake) return
-    input.current.classList.remove('nope')
-    void input.current.offsetWidth
-    input.current.classList.add('nope')
-  }, [shake])
 
   function fail(text) {
     setMessage(text)
@@ -60,7 +52,7 @@ export default function Lobby({ hidden, onHistory }) {
       <div className="group" hidden={mode !== 'two'}>
         <label htmlFor="key-input">GAME KEY</label>
         <div className="key-row">
-          <input id="key-input" type="text" spellCheck={false} ref={input} value={key} maxLength={16} autoComplete="off" placeholder="E.G. MARIO1"
+          <input id="key-input" type="text" spellCheck={false} className={shake ? 'nope' : undefined} value={key} maxLength={16} autoComplete="off" placeholder="E.G. MARIO1"
             onKeyDown={(e) => e.key === 'Enter' && enter('host')}
             onChange={(e) => setKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
           <button type="button" className="btn gold" title="Generate a key" disabled={busy} onClick={() => setKey(Helpers.generateKey())}>AUTO</button>

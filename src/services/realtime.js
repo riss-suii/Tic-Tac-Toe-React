@@ -13,12 +13,10 @@ export class RoomRealtime {
   constructor() {
     this.client = null
     this.subscription = null
-    this.key = null
   }
 
   subscribe(key, onRoom, onDeleted, onConnect, onDisconnect) {
     this.disconnect()
-    this.key = key
     const client = new Client({
       brokerURL: brokerUrl(),
       reconnectDelay: 2000,
@@ -58,6 +56,5 @@ export class RoomRealtime {
       attemptAsync(() => client.deactivate())
       this.client = null
     }
-    this.key = null
   }
 }

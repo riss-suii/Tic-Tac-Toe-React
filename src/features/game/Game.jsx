@@ -1,4 +1,4 @@
-import { useState, useEffect, useEffectEvent } from 'react'
+import { useState, useEffect } from 'react'
 import { Helpers } from '../../utils/helpers.js'
 import { session, audio } from '../../services/singletons.js'
 import Title from '../../components/Title.jsx'
@@ -17,15 +17,12 @@ export default function Game({ snap, showToast }) {
   const [confirming, setConfirming] = useState(false)
   const spectator = role === 'spectator'
 
-  const playResultSound = useEffectEvent(() => {
+  useEffect(() => {
+    if (phase !== 'finished' || !result) return
     if (result.draw) audio.draw()
     else if (spectator || result.winner === myTile) audio.win()
     else audio.lose()
-  })
-
-  useEffect(() => {
-    if (phase === 'finished') playResultSound()
-  }, [phase])
+  }, [phase, result, spectator, myTile])
 
   useEffect(() => {
     if (shaking === null) return
@@ -34,14 +31,19 @@ export default function Game({ snap, showToast }) {
   }, [shaking])
 
   const marks = board.filter(Boolean).length
-  const playMarkSound = useEffectEvent(() => {
-    if (spectator || turn !== myTile) audio.mark()
-    else audio.enemyMark()
-  })
+  const [prevMarks, setPrevMarks] = useState(0)
 
   useEffect(() => {
-    if (marks) playMarkSound()
-  }, [marks])
+    if (marks === prevMarks) return
+    const wasIncrease = marks > prevMarks
+    const timer = setTimeout(() => {
+      setPrevMarks(marks)
+      if (!marks || !wasIncrease) return
+      if (spectator || turn !== myTile) audio.mark()
+      else audio.enemyMark()
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [marks, prevMarks, turn, myTile, spectator])
 
   function reject(index, message) {
     audio.enemyMark()

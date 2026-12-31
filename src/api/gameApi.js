@@ -35,8 +35,18 @@ async function findRoom(key) {
 }
 
 async function findList(path) {
-  const response = await request(path, { allow: [404] })
-  return response.status === 404 ? [] : (await response.json()).list
+  const separator = path.includes('?') ? '&' : '?'
+  const first = await request(`${path}${separator}size=100&page=0`, { allow: [404] })
+  if (first.status === 404) return []
+  const body = await first.json()
+  const list = [...(body.list ?? [])]
+  const total = body.total ?? list.length
+  for (let page = 1; list.length < total; page++) {
+    const next = await (await request(`${path}${separator}size=100&page=${page}`)).json()
+    if (!next.list?.length) break
+    list.push(...next.list)
+  }
+  return list
 }
 
 async function send(path, body) {
@@ -52,6 +62,11 @@ export const gameApi = {
 
   async check(key) {
     return Boolean((await findRoom(key))?.started)
+  },
+
+  async room(key) {
+    const found = await findRoom(key)
+    return found ? { started: found.started, cells: found.cells.map((cell) => cell || null) } : null
   },
 
   async board(key) {
@@ -70,6 +85,8 @@ export const gameApi = {
   async reset(key) {
     await request(room(key), { method: 'DELETE', keepalive: true, allow: [404] })
   },
+
+  resetUrl: (key) => API_URL + room(key),
 
   rollDice: (key, tile, round) => send('/dice/roll', { key, tile, round }),
   signals: async (key, round) => (await request(signalPath(key) + '?round=' + round)).json(),

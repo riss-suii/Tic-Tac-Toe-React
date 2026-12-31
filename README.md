@@ -14,8 +14,8 @@ Needs Node.js 20.19+ or 22.12+ for this app, and Java 25 for the web service.
 
 Port **5173** is the Vite dev server serving this app; port **8081** is the Spring Boot API
 (under the `/tictactoeserver` context path). The browser only talks to Vite, which proxies
-`/tictactoeserver` to `http://localhost:8081` (see `vite.config.js`), so the service needs no
-CORS change. `VITE_API_URL` in `.env` overrides the API base path (default `/tictactoeserver/api/v1`);
+`/tictactoeserver` (HTTP and websocket upgrades) to `http://localhost:8081` (see `vite.config.js`),
+so the service needs no CORS change. `VITE_API_URL` in `.env` overrides the API base path (default `/tictactoeserver/api/v1`);
 restart Vite after editing `.env` or `vite.config.js`.
 
 ## Build
@@ -28,7 +28,7 @@ are needed to install and run the app — `node_modules/` and `dist/` are never 
 
 ```
 src/
-  api/gameApi.js       every call to the web service
+  api/gameApi.js       every REST call to the web service
   components/          shared UI: Modal, Token, Title, Scenery, Sprite, UsedBlock
     tokens/            SVG art for Mario, Luigi and Bowser
   hooks/               useToast
@@ -47,7 +47,8 @@ src/
 | Used for | Call |
 |---|---|
 | Create or join a game | `POST /rooms/{key}/players` |
-| Poll the board | `GET /rooms/{key}` |
+| Fetch the board on connect/reconnect, and while the socket is down | `GET /rooms/{key}` |
+| Live board updates | STOMP subscribe `/topic/rooms/{key}` |
 | Make a move | `POST /rooms/{key}/moves` |
 | Leave or reset | `DELETE /rooms/{key}` |
 | Sync the dice | `POST /dice/roll` |
@@ -60,14 +61,19 @@ and `GET /game/{gameid}`; the Spring Boot server exposes the same calls under th
 above. Every move is saved with `POST /games/save` right after it is played. REST failures
 (400/404/500) carry a `{"msg": ...}` body, which the UI displays as the error text.
 
+Live board updates use STOMP over websocket (`/tictactoeserver/ws/websocket`, proxied by Vite),
+subscribed to `/topic/rooms/{key}`; the server publishes the full room after every change and a
+deleted-room message on reset. The board resyncs over REST whenever the socket (re)connects, and
+while the socket is down the session ticker falls back to REST sync. Dice rolls and rematch/leave
+signals have no STOMP topics, so they stay on REST.
+
 ## React concepts applied
 
 - **Function components and JSX:** every screen is a function component; the player tokens are JSX SVG.
 - **Props:** `Square` receives `value` and `onSquareClick`; `Board` receives the squares and `onPlay`.
 - **State (`useState`):** screen choice in `App`, form input in `Lobby`, loaded rows in `History`.
 - **Lifting state up:** `App` holds the session snapshot and passes it down to `Game`.
-- **Effects (`useEffect`):** subscriptions, timers and data loading, each with cleanup.
-- **`useEffectEvent`:** `Game` reads the latest values for sounds without re-running the effect.
+- **Effects (`useEffect`):** subscriptions, timers and data loading, each with cleanup; sound effects run from plain effects reading the latest snapshot.
 - **Conditional rendering:** `if`, `? :` and `&&` pick screens, modals and messages.
 - **Lists and keys:** squares, matches and moves are rendered with `map()`.
 - **Events:** clicks and key presses are handled with `onClick`, `onChange` and `onKeyDown`.
@@ -76,3 +82,4 @@ above. Every move is saved with `POST /games/save` right after it is played. RES
 
 - **"CANNOT REACH THE WEB SERVICE"** — the Spring Boot service is not running on port 8081, or Vite was started before it. Start the service, then reload the page.
 - **History stays empty** — games are saved under the player id kept in this tab's `sessionStorage`, so open History in the same browser tab session you played in.
+- **Opponent moves don't appear live** — board updates stream over STOMP; check the Spring Boot service is running and restart Vite after any `vite.config.js` change so websocket upgrades are proxied. The board resyncs over REST on reconnect.

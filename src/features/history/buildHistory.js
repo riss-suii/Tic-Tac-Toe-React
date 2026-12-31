@@ -38,6 +38,7 @@ export function toHistory(gameid, moves) {
   const players = ['X', 'O'].filter(nameOf).map((symbol) => ({
     symbol,
     playerName: nameOf(symbol),
+    playerid: ordered.find((move) => move.symbol === symbol)?.playerid,
     wins: rounds.filter((round) => round.winner === symbol).length,
   }))
   const draws = rounds.filter((round) => round.draw).length
@@ -62,6 +63,8 @@ export function toSummary(history) {
     gameid: history.gameid,
     nameX: x?.playerName,
     nameO: o?.playerName,
+    xPlayerid: x?.playerid,
+    oPlayerid: o?.playerid,
     outcome,
     roundCount: history.roundCount,
     xWins: x?.wins,

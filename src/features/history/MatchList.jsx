@@ -1,10 +1,11 @@
 import { outcomeText, stripeClass, tally } from './matches.js'
+import { playerId } from '../../services/singletons.js'
 
 export default function MatchList({ matches, onSelect }) {
   if (!matches.length) return <p>NO SAVED GAMES YET.</p>
   return matches.map((match) => {
-    const nameX = match.nameX || 'X'
-    const nameO = match.nameO || 'O'
+    const nameX = (match.nameX || 'X') + (match.xPlayerid && match.xPlayerid === playerId ? ' (YOU)' : '')
+    const nameO = (match.nameO || 'O') + (match.oPlayerid && match.oPlayerid === playerId ? ' (YOU)' : '')
     const leftMeta = [
       match.gameKey ? 'GAME KEY: ' + match.gameKey : '',
       match.roundCount > 0 ? tally(match.roundCount, nameX, match.xWins, match.oWins, nameO, match.draws) : '',

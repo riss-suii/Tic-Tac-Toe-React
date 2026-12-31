@@ -27,6 +27,7 @@ export class GameSession {
     this.bot = new BowserBot()
     this.clear()
     this.listenToTabs()
+    this.connectCleanupWorker()
   }
 
   clear() {
@@ -60,6 +61,7 @@ export class GameSession {
     this.missCount = 0
     this.netErrors = 0
     this.socketWarned = false
+    clearTimeout(this.socketWarnTimer)
     this.locked = false
     this.busy = false
   }
@@ -107,16 +109,11 @@ export class GameSession {
     this.emit('state', this.snapshot())
   }
 
-  async roomFinished(key) {
-    return this.api.board(key).then((cells) => Boolean(calculateWinner(cells)) || Helpers.isFull(cells)).catch(() => null)
-  }
-
   async host(key) {
-    if (await this.api.check(key)) {
-      const cells = await this.api.board(key).catch(() => null)
-      const finished = cells ? Boolean(calculateWinner(cells)) || Helpers.isFull(cells) : null
-      const empty = cells ? Helpers.isBoardEmpty(cells) : false
-      if (cells && !finished && !empty) return { ok: false, reason: 'KEY_IN_USE' }
+    const existing = await this.api.room(key)
+    if (existing?.started) {
+      const finished = Boolean(calculateWinner(existing.cells)) || Helpers.isFull(existing.cells)
+      if (!finished && !Helpers.isBoardEmpty(existing.cells)) return { ok: false, reason: 'KEY_IN_USE' }
       await this.api.reset(key)
     }
     const created = await this.api.createGame(key)
@@ -131,7 +128,8 @@ export class GameSession {
   }
 
   async join(key) {
-    if (await this.api.check(key) && (await this.roomFinished(key))) {
+    const existing = await this.api.room(key)
+    if (existing?.started && (Boolean(calculateWinner(existing.cells)) || Helpers.isFull(existing.cells))) {
       await this.api.reset(key)
       return { ok: false, reason: 'NOT_FOUND' }
     }
@@ -294,7 +292,7 @@ export class GameSession {
     this.ticker.start()
     this.tick()
     if (this.vsBot || !this.key) return
-    this.realtime.subscribe(this.key, (room) => this.onRoomMessage(room), () => this.onRoomDeleted(), () => this.syncBoard(), () => this.onSocketDisconnected())
+    this.realtime.subscribe(this.key, (room) => this.onRoomMessage(room), () => this.onRoomDeleted(), () => this.onSocketConnected(), () => this.onSocketDisconnected())
   }
 
   stopRealtime() {
@@ -302,10 +300,19 @@ export class GameSession {
     this.realtime.disconnect()
   }
 
+  onSocketConnected() {
+    clearTimeout(this.socketWarnTimer)
+    this.socketWarned = false
+    this.syncBoard()
+  }
+
   onSocketDisconnected() {
     if (this.socketWarned || this.vsBot || !this.key) return
-    this.socketWarned = true
-    this.emit('problem', 'CONNECTION PROBLEM... RETRYING')
+    clearTimeout(this.socketWarnTimer)
+    this.socketWarnTimer = setTimeout(() => {
+      this.socketWarned = true
+      this.emit('problem', 'CONNECTION PROBLEM... RETRYING')
+    }, 5000)
   }
 
   onRoomMessage(room) {
@@ -316,6 +323,7 @@ export class GameSession {
     }
     this.netErrors = 0
     this.socketWarned = false
+    clearTimeout(this.socketWarnTimer)
     this.missCount = 0
     this.applyBoard(room.cells.map((cell) => cell || null))
   }
@@ -343,19 +351,18 @@ export class GameSession {
     const key = this.key
 
     try {
-      const started = await this.api.check(key)
+      const found = await this.api.room(key)
       if (key !== this.key || this.locked) return
       this.netErrors = 0
 
-      if (!started) {
+      if (!found?.started) {
         this.handleNotStarted()
         return
       }
       this.missCount = 0
 
-      const board = await this.api.board(key)
       if (key !== this.key || this.locked || this.phase === 'lobby' || this.phase === 'ended') return
-      this.applyBoard(board)
+      this.applyBoard(found.cells)
     } catch {
       this.netErrors++
       if (this.netErrors === NETWORK_ERRORS_BEFORE_WARNING) this.emit('problem', 'CONNECTION PROBLEM... RETRYING')
@@ -503,7 +510,13 @@ export class GameSession {
       for (;;) {
         const reply = await this.api.rollDice(key, this.myTile, round)
         if (!this.stillRolling(key, round, dice)) return
-        if (reply.status === 'GO') return this.playRoll(reply.delayMs || 0)
+        if (reply.status === 'GO') {
+          if (reply.first) {
+            this.first = reply.first
+            this.dice = { ...this.dice, first: reply.first }
+          }
+          return this.playRoll(reply.delayMs || 0)
+        }
         if (Date.now() >= deadline) return this.playRoll(0)
         await new Promise((resolve) => setTimeout(resolve, CONFIG.ROLL_SYNC_POLL_MS))
       }
@@ -645,7 +658,7 @@ export class GameSession {
       this.rematchPrompt = false
       this.rematchInvite = false
       this.missCount = 0
-      this.phase = 'waiting'
+      if (this.phase === 'finished') this.phase = 'waiting'
       this.publish()
       return { ok: true }
     } catch {
@@ -683,6 +696,34 @@ export class GameSession {
     this.clearSession()
     this.clear()
     this.publish()
+  }
+
+  connectCleanupWorker() {
+    if (typeof SharedWorker === 'undefined') return
+    try {
+      this.cleanupWorker = new SharedWorker('/room-cleanup-worker.js')
+      this.cleanupWorker.port.start()
+    } catch {
+      this.cleanupWorker = null
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', () => this.onPageHide())
+      window.addEventListener('pageshow', (event) => { if (event.persisted) this.sendReturning() })
+    }
+  }
+
+  sendReturning(token = this.tab) {
+    if (!this.cleanupWorker) return
+    attempt(() => this.cleanupWorker.port.postMessage({ type: 'returning', token }))
+  }
+
+  onPageHide() {
+    if (!this.isPlayer() || !this.isActive()) return
+    this.tabs.send({ type: 'bye', seat: this.seat(), token: this.tab })
+    const now = Date.now()
+    const hasLiveSibling = [...this.siblings.values()].some((s) => !s.byeAt && now - s.seen < CONFIG.SIBLING_TIMEOUT_MS)
+    if (hasLiveSibling || !this.cleanupWorker) return
+    attempt(() => this.cleanupWorker.port.postMessage({ type: 'closing', token: this.tab, url: this.api.resetUrl(this.key), delayMs: 4000 }))
   }
 
   saveSession() {
@@ -733,6 +774,7 @@ export class GameSession {
     this.reconnecting = true
     const saved = this.loadSession()
     if (!saved) return false
+    if (!saved.vsBot && saved.role !== 'solo') this.sendReturning(saved.tab)
     const player = saved.role === 'host' || saved.role === 'guest'
 
     try {

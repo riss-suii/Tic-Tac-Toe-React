@@ -12,6 +12,8 @@ export function groupMatches(summaries) {
         gameids: [],
         nameX: summary.nameX,
         nameO: summary.nameO,
+        xPlayerid: summary.xPlayerid,
+        oPlayerid: summary.oPlayerid,
         roundCount: 0,
         xWins: 0,
         oWins: 0,
@@ -28,6 +30,8 @@ export function groupMatches(summaries) {
     match.draws += summary.draws || 0
     match.nameX = match.nameX || summary.nameX
     match.nameO = match.nameO || summary.nameO
+    match.xPlayerid = match.xPlayerid || summary.xPlayerid
+    match.oPlayerid = match.oPlayerid || summary.oPlayerid
     if (String(summary.startedAt) < String(match.startedAt)) match.startedAt = summary.startedAt
     if (String(summary.endedAt) > String(match.endedAt)) match.endedAt = summary.endedAt
   }
@@ -87,7 +91,7 @@ export function mergeRounds(histories) {
       if (round.draw) draws++
     }
     for (const player of history.players) {
-      const merged = players.get(player.symbol) || { symbol: player.symbol, playerName: player.playerName, wins: 0 }
+      const merged = players.get(player.symbol) || { symbol: player.symbol, playerName: player.playerName, playerid: player.playerid, wins: 0 }
       merged.wins += player.wins || 0
       merged.playerName = merged.playerName || player.playerName
       players.set(player.symbol, merged)

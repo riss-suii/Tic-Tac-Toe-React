@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Helpers } from '../../utils/helpers.js'
 import { roundResult } from './matches.js'
 import Board from '../game/Board.jsx'
+import { playerId } from '../../services/singletons.js'
 
 export default function Replay({ round, vsBot, onClose }) {
   const [step, setStep] = useState(0)
@@ -14,10 +15,8 @@ export default function Replay({ round, vsBot, onClose }) {
     return () => clearTimeout(timer)
   }, [step, done])
 
-  const againRef = useRef(null)
-
   useEffect(() => {
-    if (done) againRef.current?.focus()
+    if (done) document.getElementById('replay-again')?.focus()
   }, [done])
 
   const board = Helpers.emptyBoard()
@@ -32,13 +31,13 @@ export default function Replay({ round, vsBot, onClose }) {
           <Board id="history" className="history-stage" disabled squares={board} vsBot={vsBot} line={done ? round.winLine : null} />
           <p className="replay-status" aria-live="polite">
             <span className="history-line">MOVE {step}/{moves.length}</span>
-            {move && <span className="history-line">{move.playerName} ({move.symbol}) - BLOCK {move.location + 1}</span>}
+            {move && <span className="history-line">{move.playerName}{move.playerid === playerId ? ' (YOU)' : ''} ({move.symbol}) - BLOCK {move.location + 1}</span>}
             {move && <span className="history-date">{move.datesave}</span>}
             {done && <span className="history-line">{roundResult(round)}</span>}
           </p>
         </div>
         <div className="actions">
-          <button ref={againRef} type="button" className="btn green" onClick={() => setStep(0)}>REPLAY</button>
+          <button id="replay-again" type="button" className="btn green" onClick={() => setStep(0)}>REPLAY</button>
           <button type="button" className="btn gold" onClick={onClose}>BACK</button>
         </div>
       </div>
